@@ -134,6 +134,33 @@
     </table>
   </div>
 
+  <!-- 待建仓列表（明日将建仓，含准确手数/资金） -->
+  <div class="section">
+    <h2>待建仓列表（次交易日触发订单）</h2>
+    <div class="sub" id="pendingBuildMeta" style="margin-bottom:12px;">—</div>
+    <table id="pendingBuildTable">
+      <thead><tr>
+        <th>板块</th><th>品种</th><th>方向</th>
+        <th class="num">手数</th><th class="num">建议价</th><th class="num">保证金</th><th class="num">名义金额</th>
+        <th class="num">止损</th><th class="num">止盈</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- 待检仓表（被规则拦下的信号） -->
+  <div class="section">
+    <h2>待检仓表（信号被规则拦下）</h2>
+    <div class="sub" id="signalAuditMeta" style="margin-bottom:12px;">—</div>
+    <table id="signalAuditTable">
+      <thead><tr>
+        <th>日期</th><th>品种</th><th>方向</th><th>合约</th>
+        <th class="num">分数</th><th>原因</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <!-- 近期成交 -->
   <div class="section">
     <h2>近期成交记录</h2>
@@ -276,6 +303,62 @@ function render(DATA){
         <td class="num">${fmt(s['止盈'])}</td>
       `;
       st.appendChild(tr);
+    });
+  }
+
+  // 待建仓列表（次交易日将建仓，含准确手数/资金）
+  const pb = DATA.pending_build || [];
+  const pbt = document.querySelector('#pendingBuildTable tbody');
+  pbt.innerHTML = '';
+  const pbMeta = document.getElementById('pendingBuildMeta');
+  if (!pb || !pb.length) {
+    pbMeta.textContent = '暂无待建仓信号';
+  } else {
+    const _lastDate = pb[pb.length-1]['日期'];
+    const _lastPb = pb.filter(x=>x['日期']==_lastDate);
+    const _totMargin = _lastPb.reduce((s,x)=>s+(x['保证金']||0),0);
+    pbMeta.textContent = '信号日 ' + _lastDate + ' · 待建仓 ' + _lastPb.length + ' 个 · 预估保证金合计 ¥' + fmtInt(_totMargin);
+    _lastPb.forEach(s=>{
+      const tr = document.createElement('tr');
+      const dirCls = s['方向']==='做多' ? 'up' : 'down';
+      tr.innerHTML = `
+        <td>${s['板块']||''}</td>
+        <td>${s['品种']||''}<span class="sym-chip">${s['合约']||''}</span></td>
+        <td class="${dirCls}" style="font-weight:600;">${s['方向']}</td>
+        <td class="num">${fmtInt(s['手数'])}</td>
+        <td class="num">${fmt(s['建议价'])}</td>
+        <td class="num">${fmtInt(s['保证金'])}</td>
+        <td class="num">${fmtInt(s['名义'])}</td>
+        <td class="num">${fmt(s['止损'])}</td>
+        <td class="num">${fmt(s['止盈'])}</td>
+      `;
+      pbt.appendChild(tr);
+    });
+  }
+
+  // 待检仓表（信号被规则拦下）
+  const sa = DATA.signal_audit || [];
+  const sat = document.querySelector('#signalAuditTable tbody');
+  sat.innerHTML = '';
+  const saMeta = document.getElementById('signalAuditMeta');
+  if (!sa || !sa.length) {
+    saMeta.textContent = '暂无被拦信号';
+  } else {
+    const _lastDate = sa[sa.length-1]['日期'];
+    const _lastSa = sa.filter(x=>x['日期']==_lastDate);
+    saMeta.textContent = '信号日 ' + _lastDate + ' · 被拦信号 ' + _lastSa.length + ' 个';
+    _lastSa.forEach(s=>{
+      const tr = document.createElement('tr');
+      const dirCls = s['方向']==='做多' ? 'up' : 'down';
+      tr.innerHTML = `
+        <td class="num">${s['日期']||''}</td>
+        <td>${s['品种']||''}</td>
+        <td class="${dirCls}">${s['方向']}</td>
+        <td><span class="sym-chip">${s['合约']||''}</span></td>
+        <td class="num">${s['sc']??''}</td>
+        <td>${s['原因']||''}</td>
+      `;
+      sat.appendChild(tr);
     });
   }
 
